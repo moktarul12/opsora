@@ -1,0 +1,576 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  STARTER
+  GROWTH
+  BUSINESS_PRO
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  CONTACTED
+  QUOTATION
+  WON
+  LOST
+  NURTURE
+}
+
+enum MessageChannel {
+  EMAIL
+  WHATSAPP
+  FACEBOOK
+  INSTAGRAM
+  LINKEDIN
+  WEBCHAT
+  PHONE
+}
+
+enum MessageIntent {
+  SALES
+  SUPPORT
+  COMPLAINT
+  SPAM
+  GENERAL
+  QUOTATION
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  PUBLISHED
+  REJECTED
+}
+
+enum AgentStatus {
+  IDLE
+  RUNNING
+  WAITING_APPROVAL
+  ERROR
+}
+
+enum IntegrationStatus {
+  DISCONNECTED
+  CONNECTED
+  ERROR
+  PENDING
+}
+
+model Organization {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  plan             Plan     @default(FREE)
+  onboardingDone   Boolean  @default(false)
+  requireApproval  Boolean  @default(true)
+  emergencyStop    Boolean  @default(false)
+  defaultLlmProvider String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  users            User[]
+  businessProfile  BusinessProfile?
+  services         Service[]
+  llmCredentials   LlmCredential[]
+  integrations     Integration[]
+  leads            Lead[]
+  customers        Customer[]
+  opportunities    Opportunity[]
+  campaigns        Campaign[]
+  socialPosts      SocialPost[]
+  messages         Message[]
+  tasks            Task[]
+  agentRuns        AgentRun[]
+  agentPrefs       AgentPreference[]
+  usageRecords     UsageRecord[]
+  auditLogs        AuditLog[]
+  knowledgeDocs    KnowledgeDocument[]
+  facebookPages    FacebookPage[]
+  facebookSetup    FacebookPageSetup?
+  relatedPages     RelatedPageSuggestion[]
+  facebookComments FacebookComment[]
+  linkedinOrgs     LinkedInOrganization[]
+  linkedinSetup    LinkedInProfileSetup?
+  linkedinAssets   LinkedInCreativeAsset[]
+  flyers           Flyer[]
+  emailAccount     EmailAccount?
+  emailLogs        EmailLog[]
+  emailSuppressions EmailSuppression[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  name           String
+  role           String   @default("owner")
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model BusinessProfile {
+  id             String   @id @default(cuid())
+  organizationId String   @unique
+  legalName      String?
+  tagline        String?
+  description    String?
+  industry       String   @default("cctv_security")
+  city           String   @default("Bengaluru")
+  serviceAreas   String   @default("[]")
+  phone          String?
+  email          String?
+  website        String?
+  address        String?
+  hours          String?
+  logoUrl        String?
+  brandPrimary   String   @default("#C4A35A")
+  brandSecondary String   @default("#0B1C24")
+  brandAccent    String   @default("#5B8FA8")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Service {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  priceFrom      Int?
+  category       String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model LlmCredential {
+  id             String   @id @default(cuid())
+  organizationId String
+  provider       String
+  encryptedKey   String
+  keyHint        String
+  isDefault      Boolean  @default(false)
+  connectedAt    DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+}
+
+model AgentPreference {
+  id             String   @id @default(cuid())
+  organizationId String
+  agentKey       String
+  provider       String?
+  model          String?
+  enabled        Boolean  @default(true)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, agentKey])
+}
+
+model Integration {
+  id             String            @id @default(cuid())
+  organizationId String
+  provider       String
+  status         IntegrationStatus @default(DISCONNECTED)
+  accountLabel   String?
+  metadata       String            @default("{}")
+  connectedAt    DateTime?
+  updatedAt      DateTime          @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+}
+
+model Lead {
+  id             String     @id @default(cuid())
+  organizationId String
+  companyName    String
+  contactName    String?
+  email          String?
+  phone          String?
+  category       String?
+  city           String?
+  score          Int        @default(50)
+  status         LeadStatus @default(NEW)
+  source         String?
+  notes          String?
+  fitReason      String?
+  outreachDraft  String?
+  customerId     String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  opportunities Opportunity[]
+}
+
+model Customer {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  companyName    String?
+  email          String?
+  phone          String?
+  address        String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  leads         Lead[]
+  opportunities Opportunity[]
+  messages      Message[]
+}
+
+model Opportunity {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  valueInr       Int      @default(0)
+  stage          String   @default("qualification")
+  leadId         String?
+  customerId     String?
+  probability    Int      @default(30)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead         Lead?        @relation(fields: [leadId], references: [id])
+  customer     Customer?    @relation(fields: [customerId], references: [id])
+}
+
+model Campaign {
+  id             String         @id @default(cuid())
+  organizationId String
+  title          String
+  occasion       String?
+  brief          String?
+  status         CampaignStatus @default(DRAFT)
+  platforms      String         @default("[]")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  posts        SocialPost[]
+}
+
+model SocialPost {
+  id             String         @id @default(cuid())
+  organizationId String
+  campaignId     String?
+  platform       String
+  caption        String
+  visualBrief    String?
+  hashtags       String         @default("[]")
+  status         CampaignStatus @default(DRAFT)
+  scheduledFor   DateTime?
+  publishedAt    DateTime?
+  targetPageIds  String         @default("[]")
+  likesCount     Int            @default(0)
+  commentsCount  Int            @default(0)
+  enquiriesCount Int            @default(0)
+  externalPostId String?
+  format         String         @default("feed")
+  flyerId        String?
+  carouselJson   String         @default("[]")
+  articleTitle   String?
+  ctaLabel       String?
+  createdAt      DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign     Campaign?    @relation(fields: [campaignId], references: [id])
+}
+
+model FacebookPage {
+  id             String   @id @default(cuid())
+  organizationId String
+  pageId         String
+  name           String
+  category       String?
+  followers      Int      @default(0)
+  isSelected     Boolean  @default(false)
+  accessHint     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, pageId])
+}
+
+model FacebookPageSetup {
+  id               String   @id @default(cuid())
+  organizationId   String   @unique
+  aboutText        String?
+  servicesText     String?
+  businessHours    String?
+  contactDetails   String?
+  ctaSuggestion    String?
+  profileBrief     String?
+  coverBrief       String?
+  checklist        String   @default("[]")
+  autoPublish      Boolean  @default(false)
+  pausePosting     Boolean  @default(false)
+  setupCompleted   Boolean  @default(false)
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model RelatedPageSuggestion {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  category       String
+  reason         String
+  url            String?
+  status         String   @default("suggested")
+  outreachDraft  String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model FacebookComment {
+  id             String   @id @default(cuid())
+  organizationId String
+  postId         String?
+  authorName     String
+  body           String
+  isEnquiry      Boolean  @default(false)
+  leadId         String?
+  replyDraft     String?
+  status         String   @default("new")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Flyer {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  format         String   @default("square")
+  template       String   @default("controlroom")
+  specJson       String
+  status         String   @default("draft")
+  goal           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model EmailAccount {
+  id                String    @id @default(cuid())
+  organizationId    String    @unique
+  provider          String    @default("custom")
+  host              String
+  port              Int       @default(587)
+  secure            Boolean   @default(false)
+  username          String
+  encryptedPassword String
+  fromName          String
+  fromEmail         String
+  status            String    @default("DISCONNECTED")
+  lastError         String?
+  verifiedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model EmailLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  toEmail        String
+  subject        String
+  status         String
+  error          String?
+  flyerId        String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model EmailSuppression {
+  id             String   @id @default(cuid())
+  organizationId String
+  email          String
+  reason         String   @default("unsubscribed")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+}
+
+model LinkedInOrganization {
+  id             String   @id @default(cuid())
+  organizationId String
+  urn            String
+  name           String
+  industry       String?
+  followers      Int      @default(0)
+  isSelected     Boolean  @default(false)
+  role           String   @default("ADMINISTRATOR")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, urn])
+}
+
+model LinkedInProfileSetup {
+  id               String   @id @default(cuid())
+  organizationId   String   @unique
+  tagline          String?
+  aboutText        String?
+  specialties      String?
+  website          String?
+  ctaSuggestion    String?
+  bannerBrief      String?
+  logoBrief        String?
+  checklist        String   @default("[]")
+  autoPublish      Boolean  @default(false)
+  pausePosting     Boolean  @default(false)
+  setupCompleted   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model LinkedInCreativeAsset {
+  id             String   @id @default(cuid())
+  organizationId String
+  kind           String
+  title          String
+  slidesJson     String   @default("[]")
+  hook           String?
+  body           String?
+  status         String   @default("draft")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id             String         @id @default(cuid())
+  organizationId String
+  customerId     String?
+  channel        MessageChannel
+  direction      String         @default("inbound")
+  fromLabel      String
+  subject        String?
+  body           String
+  intent         MessageIntent  @default(GENERAL)
+  draftReply     String?
+  status         String         @default("unread")
+  threadKey      String?
+  createdAt      DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer?    @relation(fields: [customerId], references: [id])
+}
+
+model Task {
+  id             String       @id @default(cuid())
+  organizationId String
+  title          String
+  detail         String?
+  status         TaskStatus   @default(PENDING)
+  priority       TaskPriority @default(MEDIUM)
+  agentKey       String?
+  dueAt          DateTime?
+  completedAt    DateTime?
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model AgentRun {
+  id             String      @id @default(cuid())
+  organizationId String
+  agentKey       String
+  status         AgentStatus @default(IDLE)
+  summary        String?
+  input          String?
+  output         String?
+  tokensUsed     Int         @default(0)
+  costInr        Float       @default(0)
+  createdAt      DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model UsageRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  kind           String
+  units          Int      @default(1)
+  costInr        Float    @default(0)
+  meta           String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  action         String
+  actor          String?
+  detail         String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeDocument {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  content        String
+  kind           String   @default("faq")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}

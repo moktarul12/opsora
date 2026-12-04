@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Opsora — AI Business Operating System
 
-## Getting Started
+Pilot MVP for CCTV & security SMBs in Bengaluru.
 
-First, run the development server:
+**Tagline:** You focus on running your business. Your AI team takes care of growing it.
+
+## Features
+
+- **Free plan** signup by default
+- **Settings → AI providers**: connect OpenAI, Anthropic Claude, Google Gemini, Groq, OpenRouter (BYOK, encrypted)
+- Six core screens: Dashboard, Lead Centre, Marketing Studio, Unified Inbox, AI Workforce, Business Intelligence
+- **Social HQ** + **Facebook studio** + **LinkedIn studio** (connect, approve/schedule, calendars, page setup, comment→lead, carousels)
+- SecureVision CCTV demo seed (leads, inbox, campaigns, today’s plan)
+- Demo AI fallback when no keys are connected
+- Plan upgrades (stubbed Razorpay-ready)
+
+## Quick start
 
 ```bash
+npm install
+cp .env.example .env
+npx prisma migrate dev --name init
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo login
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Email: `demo@opsora.app`
+- Password: `demo1234`
 
-## Learn More
+Or create a new Free account and load SecureVision demo data during onboarding.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Next.js (App Router) + TypeScript + Tailwind
+- Prisma + SQLite
+- Auth.js (NextAuth v5) credentials
+- Multi-provider LLM router with demo fallback
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+| Script | Purpose |
+|--------|---------|
+| `npm run dev` | Local development |
+| `npm run build` | Production build |
+| `npm run db:seed` | Seed SecureVision demo tenant |
+| `npx prisma studio` | Browse database |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Phase 2 (stubbed in UI)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+WhatsApp Business Cloud send, voice calling, live Meta publish after app review.
